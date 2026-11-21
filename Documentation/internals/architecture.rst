@@ -197,3 +197,25 @@ Where to read more
 - :doc:`design-decisions` gives the reasons behind the design.
 - :doc:`/security/threat-model` states what the design defends against
   and where it stops.
+
+Authenticated runtime entry
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Runtime services start ``/run/shirudo/runtime/usr/bin/shirudo`` directly.
+A runtime image holds static executables only, so it carries no program
+interpreter and no shared library (see :doc:`/reference/cli/gen-tools`).
+
+The exec check grants the full shirudo role only on exec of an executable
+the bootstrap bound from the image's ``usr/bin``. Any other file of the
+image, and any file outside it, gets none.
+
+The bootstrap binds the entry after it creates the final runtime mapping:
+the mapping's device number, its disk sequence and the inodes of the
+regular executables of its ``usr/bin``, ``usr/bin/shirudo`` first, go into
+``shirudo_rt_ent``, a versioned one-slot map. At most 16 executables are
+bound; a symlink, a directory or a non-executable file is not.
+The map is read-only to BPF programs. Only the bootstrap may open it
+writable, and it freezes the map after the one installation. An empty,
+malformed or mismatched binding grants no role. Executable mappings of a
+trusted task must come from the bound runtime, and the boot completion
+and runtime configuration paths check the binding again.
