@@ -1657,6 +1657,9 @@ static int run_init(void)
 	ret = image_boot();
 	if (ret)
 		return init_phase_error(ret, "loading authenticated boot settings");
+	ret = image_boot_programs();
+	if (ret)
+		return init_phase_error(ret, "mapping the program images");
 	ret = keys_load(RUNTIME_DIR "/keys",
 			KEYS_REVOKED_DIR, true, &enrolled);
 	if (ret)
