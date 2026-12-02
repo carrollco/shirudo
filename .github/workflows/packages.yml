@@ -375,22 +375,32 @@ jobs:
           if-no-files-found: error
 
   kernel-obs-preview:
-    if: github.event_name == 'pull_request'
+    # Temporary GHCR preview publication for PR 461. Remove before merging.
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.number == 461 &&
+      github.event.pull_request.head.repo.full_name == github.repository
     needs: [deb, rpm-target]
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      actions: read
+      contents: read
+      packages: write
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Build preview package with a temporary signer
+      - name: Build and push preview package with a temporary signer
         uses: ./.github/actions/kernel-obs
         with:
           mode: preview
-          version: 0.1.${{ github.run_number }}-pr.${{ github.event.pull_request.number }}
-          artifact-name: kernel-obs-preview-pr-${{ github.event.pull_request.number }}
+          version: 0.1.${{ github.run_number }}-pr.${{ github.event.pull_request.number }}.attempt.${{ github.run_attempt }}
+          artifact-name: kernel-obs-preview-pr-${{ github.event.pull_request.number }}-run-${{ github.run_number }}-attempt-${{ github.run_attempt }}
+          registry-username: ${{ github.actor }}
+          registry-token: ${{ secrets.GITHUB_TOKEN }}
 
   kernel-obs-publish:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'

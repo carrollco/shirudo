@@ -43,21 +43,28 @@ package="/host/kernel-obs-$version.bee"
 test -s "$package"
 /usr/bin/shirudo bpm info "$package"
 
-case "$mode" in
-preview)
+if [ "$mode" = preview ]; then
 	install -d -m 0755 /host/kernel-obs-preview
 	cp "$package" /host/kernel-obs-preview/
 	install -m 0644 "$keys_dir/cert.der" /host/kernel-obs-preview/cert.der
+fi
+
+install -d -m 0755 /etc/shirudo
+printf '%s\n' 'tls.classical_hosts = ghcr.io' > /etc/shirudo/shirudo.conf
+/usr/bin/shirudo config
+{
+	IFS= read -r BPM_OCI_USERNAME
+	IFS= read -r BPM_OCI_PASSWORD
+} < /host/.ci/kernel-obs-registry-credentials
+export BPM_OCI_USERNAME BPM_OCI_PASSWORD
+
+case "$mode" in
+preview)
+	# Direct install uses this version tag and leaves the signed index alone.
+	/usr/bin/shirudo bpm push "$package" \
+		oci://ghcr.io/shirudo-dev/kernel-obs
 	;;
 publish)
-	install -d -m 0755 /etc/shirudo
-	printf '%s\n' 'tls.classical_hosts = ghcr.io' > /etc/shirudo/shirudo.conf
-	/usr/bin/shirudo config
-	{
-		IFS= read -r BPM_OCI_USERNAME
-		IFS= read -r BPM_OCI_PASSWORD
-	} < /host/.ci/kernel-obs-registry-credentials
-	export BPM_OCI_USERNAME BPM_OCI_PASSWORD
 	/usr/bin/shirudo bpm push "$package" \
 		oci://ghcr.io/shirudo-dev/kernel-obs \
 		--keys-dir "$keys_dir"
